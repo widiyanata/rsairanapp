@@ -29,6 +29,10 @@ export default function InvestigasiForm() {
   // Filter & Search state
   const [activeTab, setActiveTab] = useState('all'); // 'all', 'ready', 'investigated', 'pending_kasie'
   const [searchQuery, setSearchQuery] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [collapsedDates, setCollapsedDates] = useState({});
+  const toggleDate = (tgl) => setCollapsedDates((prev) => ({ ...prev, [tgl]: !prev[tgl] }));
 
   // Helpers
   const getKaruName = (entry) => {
@@ -116,13 +120,37 @@ export default function InvestigasiForm() {
     }
   };
 
+  // Tanggal insiden (dari grading), fallback ke tanggal dibuat. Format YYYY-MM-DD.
+  const getEntryDate = (entry) => {
+    try {
+      const r = typeof entry?.rincian_kejadian === 'string' ? JSON.parse(entry.rincian_kejadian) : (entry?.rincian_kejadian || {});
+      if (r.tanggalinsiden) return r.tanggalinsiden;
+    } catch {}
+    return (entry?.created_at || '').slice(0, 10);
+  };
+
+  const formatTanggal = (ymd, opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) =>
+    ymd ? new Date(`${ymd}T00:00:00`).toLocaleDateString('id-ID', opts) : 'Tanpa Tanggal';
+
+  const setBulan = (ym) => {
+    if (!ym) { setDateFrom(''); setDateTo(''); return; }
+    const [y, m] = ym.split('-').map(Number);
+    setDateFrom(`${ym}-01`);
+    setDateTo(`${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`);
+  };
+
   // Filter & Search calculations
   const counts = useMemo(() => {
     let ready = 0;
     let investigated = 0;
     let pendingKasie = 0;
 
+    let all = 0;
+
     riwayatGrading.forEach((item) => {
+      const tgl = getEntryDate(item);
+      if ((dateFrom && tgl < dateFrom) || (dateTo && tgl > dateTo)) return;
+      all++;
       const isKasie = isKasieVerified(item);
       const isInv = hasInvestigasi(item);
       if (isKasie && !isInv) ready++;
@@ -131,18 +159,21 @@ export default function InvestigasiForm() {
     });
 
     return {
-      all: riwayatGrading.length,
+      all,
       ready,
       investigated,
       pendingKasie,
     };
-  }, [riwayatGrading]);
+  }, [riwayatGrading, dateFrom, dateTo]);
 
   const filteredGrading = useMemo(() => {
     return riwayatGrading.filter((item) => {
       const isKasie = isKasieVerified(item);
       const isInv = hasInvestigasi(item);
+      const tgl = getEntryDate(item);
 
+      if (dateFrom && tgl < dateFrom) return false;
+      if (dateTo && tgl > dateTo) return false;
       if (activeTab === 'ready' && (!isKasie || isInv)) return false;
       if (activeTab === 'investigated' && !isInv) return false;
       if (activeTab === 'pending_kasie' && isKasie) return false;
@@ -165,8 +196,54 @@ export default function InvestigasiForm() {
       }
 
       return true;
-    });
-  }, [riwayatGrading, activeTab, searchQuery]);
+    }).sort((a, b) => getEntryDate(b).localeCompare(getEntryDate(a)));
+  }, [riwayatGrading, activeTab, searchQuery, dateFrom, dateTo]);
+
+  const groupCounts = useMemo(() => {
+    const c = {};
+    filteredGrading.forEach((e) => { const t = getEntryDate(e); c[t] = (c[t] || 0) + 1; });
+    return c;
+  }, [filteredGrading]);
+
+  // Cetak laporan dari data yang sedang terfilter (periode + tab + pencarian)
+  const cetakLaporan = () => {
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const grades = { BIRU: 0, HIJAU: 0, KUNING: 0, MERAH: 0, 'N/A': 0 };
+    let sudahInv = 0;
+    let menungguKasie = 0;
+    let lastTgl = null;
+    const rows = filteredGrading.map((e, i) => {
+      const g = getGradeInfo(e);
+      const tgl = getEntryDate(e);
+      grades[g.grade]++;
+      if (hasInvestigasi(e)) sudahInv++;
+      if (!isKasieVerified(e)) menungguKasie++;
+      const header = tgl !== lastTgl ? `<tr class="grp"><td colspan="7">${esc(formatTanggal(tgl))}</td></tr>` : '';
+      lastTgl = tgl;
+      return `${header}<tr><td>${i + 1}</td><td>${esc(e.NAMAPASIEN)}</td><td>${esc(e.no_rm)}</td><td>${esc(e.no_transaksi)}</td>
+        <td>${esc(g.label)}</td><td>${isKasieVerified(e) ? 'Disahkan' : 'Menunggu'} - ${esc(getKasieInfo(e).name)}</td>
+        <td>${hasInvestigasi(e) ? 'Selesai' : 'Belum'}</td></tr>`;
+    }).join('');
+    const periode = dateFrom || dateTo
+      ? `${formatTanggal(dateFrom, { day: 'numeric', month: 'long', year: 'numeric' }).replace('Tanpa Tanggal', 'awal')} s/d ${formatTanggal(dateTo, { day: 'numeric', month: 'long', year: 'numeric' }).replace('Tanpa Tanggal', 'sekarang')}`
+      : 'Semua periode';
+
+    const w = window.open('', '_blank');
+    if (!w) return Swal.fire('Popup diblokir', 'Izinkan popup untuk mencetak laporan.', 'warning');
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Laporan Insiden ${esc(periode)}</title>
+      <style>body{font-family:Arial,sans-serif;font-size:12px;margin:24px}h2,p{margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:12px}
+      th,td{border:1px solid #000;padding:4px 6px;text-align:left}th{background:#eee}.grp td{background:#f3f3f3;font-weight:bold}
+      .rekap td{border:1px solid #000;text-align:center}@page{size:A4;margin:1cm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>
+      <h2>Laporan Insiden Keselamatan Pasien</h2><p>RS Airan Raya &mdash; Komite Mutu</p><p>Periode: <b>${esc(periode)}</b></p>
+      <table class="rekap"><tr><th>Total</th><th>Biru</th><th>Hijau</th><th>Kuning</th><th>Merah</th><th>Belum Grade</th><th>Sudah Investigasi</th><th>Menunggu Kasie</th></tr>
+      <tr><td>${filteredGrading.length}</td><td>${grades.BIRU}</td><td>${grades.HIJAU}</td><td>${grades.KUNING}</td><td>${grades.MERAH}</td><td>${grades['N/A']}</td><td>${sudahInv}</td><td>${menungguKasie}</td></tr></table>
+      <table><thead><tr><th>#</th><th>Pasien</th><th>No RM</th><th>No Transaksi</th><th>Grade</th><th>Verifikasi Kasie</th><th>Investigasi</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="7" style="text-align:center">Tidak ada data</td></tr>'}</tbody></table>
+      <p style="margin-top:12px;color:#555">Dicetak: ${esc(new Date().toLocaleString('id-ID'))}</p></body></html>`);
+    w.document.close();
+    w.focus();
+    w.print();
+  };
 
   // API calls
   const getRiwayatGrading = async () => {
@@ -479,6 +556,29 @@ export default function InvestigasiForm() {
                     </button>
                   )}
                 </div>
+
+                {/* Periode: bulan atau range tanggal */}
+                <div className="d-flex flex-wrap align-items-center gap-1 mt-2" style={{ fontSize: '11px' }}>
+                  <input
+                    type="month"
+                    className="form-control form-control-sm"
+                    style={{ width: '135px', fontSize: '11px' }}
+                    title="Pilih bulan"
+                    value={dateFrom && dateTo && dateFrom.slice(0, 7) === dateTo.slice(0, 7) && dateFrom.endsWith('-01') ? dateFrom.slice(0, 7) : ''}
+                    onChange={(e) => setBulan(e.target.value)}
+                  />
+                  <input type="date" className="form-control form-control-sm" style={{ width: '120px', fontSize: '11px' }} title="Dari tanggal" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                  <span className="text-muted">s/d</span>
+                  <input type="date" className="form-control form-control-sm" style={{ width: '120px', fontSize: '11px' }} title="Sampai tanggal" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                  {(dateFrom || dateTo) && (
+                    <button type="button" className="btn btn-sm btn-link text-muted p-0 px-1" style={{ fontSize: '11px' }} onClick={() => setBulan('')} title="Hapus filter tanggal">
+                      <i className="fas fa-times"></i>
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-sm btn-outline-dark rounded-pill px-2 py-1 ms-auto" style={{ fontSize: '11px' }} onClick={cetakLaporan}>
+                    <i className="fas fa-print me-1"></i> Cetak Laporan
+                  </button>
+                </div>
               </div>
 
               {/* Mobile Card List (d-md-none) */}
@@ -490,9 +590,23 @@ export default function InvestigasiForm() {
                       const kasieInfo = getKasieInfo(entry);
                       const gradeInfo = getGradeInfo(entry);
                       const isInv = hasInvestigasi(entry);
+                      const tgl = getEntryDate(entry);
+                      const newGroup = index === 0 || tgl !== getEntryDate(filteredGrading[index - 1]);
                       return (
+                        <React.Fragment key={index}>
+                        {newGroup && (
+                          <div
+                            className="fw-bold text-muted text-uppercase mt-1 px-1 cursor-pointer d-flex align-items-center"
+                            style={{ fontSize: '11px' }}
+                            onClick={() => toggleDate(tgl)}
+                          >
+                            <i className={`fas fa-chevron-${collapsedDates[tgl] ? 'right' : 'down'} me-2`} style={{ width: '10px' }}></i>
+                            <i className="far fa-calendar-alt me-1"></i>{formatTanggal(tgl)}
+                            <span className="badge bg-secondary-subtle text-secondary ms-auto">{groupCounts[tgl]}</span>
+                          </div>
+                        )}
+                        {!collapsedDates[tgl] && (
                         <div
-                          key={index}
                           onClick={() => selectRow(entry)}
                           className={`card-minimal p-3 bg-white border rounded-3 cursor-pointer shadow-none mobile-item-card ${
                             isSelected ? 'border-primary border-2 shadow-sm' : ''
@@ -559,6 +673,8 @@ export default function InvestigasiForm() {
                             </div>
                           )}
                         </div>
+                        )}
+                        </React.Fragment>
                       );
                     })}
                   </div>
@@ -589,8 +705,20 @@ export default function InvestigasiForm() {
                         const kasieInfo = getKasieInfo(entry);
                         const gradeInfo = getGradeInfo(entry);
                         const isInv = hasInvestigasi(entry);
+                        const tgl = getEntryDate(entry);
+                        const newGroup = index === 0 || tgl !== getEntryDate(filteredGrading[index - 1]);
                         return (
                           <React.Fragment key={index}>
+                            {newGroup && (
+                              <tr className="table-light cursor-pointer" onClick={() => toggleDate(tgl)}>
+                                <td colSpan="5" className="ps-3 py-1 fw-bold text-muted text-uppercase" style={{ fontSize: '10px' }}>
+                                  <i className={`fas fa-chevron-${collapsedDates[tgl] ? 'right' : 'down'} me-2`} style={{ width: '10px' }}></i>
+                                  <i className="far fa-calendar-alt me-1"></i>{formatTanggal(tgl)}
+                                  <span className="badge bg-secondary-subtle text-secondary ms-2">{groupCounts[tgl]}</span>
+                                </td>
+                              </tr>
+                            )}
+                            {!collapsedDates[tgl] && (<>
                             <tr
                               onClick={() => selectRow(entry)}
                               className={`cursor-pointer ${isSelected ? 'table-active border-primary' : ''} ${kasieInfo.isVerified ? 'bg-success bg-opacity-10' : ''}`}
@@ -668,6 +796,7 @@ export default function InvestigasiForm() {
                                 </td>
                               </tr>
                             )}
+                            </>)}
                           </React.Fragment>
                         );
                       })
