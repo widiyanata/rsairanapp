@@ -318,7 +318,8 @@ def cari_staf(request):
 def grading(request):
   if request.method == 'GET':
     query = """
-    SELECT mutu_grading_insiden.*, mutu_investigasi.investigasi, PASIEN.NAMAPASIEN, PASIEN.KD_PASIEN, mutu_investigasi.rekomendasi, mutu_verifikasi.status as verifikasi
+    SELECT mutu_grading_insiden.*, mutu_investigasi.investigasi, PASIEN.NAMAPASIEN, PASIEN.KD_PASIEN, mutu_investigasi.rekomendasi, mutu_verifikasi.status as verifikasi,
+      (SELECT MIN(k.Tanggal) FROM mutu_kronologi_kejadian k WHERE k.no_transaksi = mutu_grading_insiden.no_transaksi) as tgl_kronologi
     FROM mutu_grading_insiden 
     LEFT JOIN PASIEN ON mutu_grading_insiden.no_rm = PASIEN.KD_PASIEN  
     LEFT JOIN mutu_investigasi ON mutu_investigasi.no_transaksi = mutu_grading_insiden.no_transaksi

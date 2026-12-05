@@ -120,14 +120,8 @@ export default function InvestigasiForm() {
     }
   };
 
-  // Tanggal insiden (dari grading), fallback ke tanggal dibuat. Format YYYY-MM-DD.
-  const getEntryDate = (entry) => {
-    try {
-      const r = typeof entry?.rincian_kejadian === 'string' ? JSON.parse(entry.rincian_kejadian) : (entry?.rincian_kejadian || {});
-      if (r.tanggalinsiden) return r.tanggalinsiden;
-    } catch {}
-    return (entry?.created_at || '').slice(0, 10);
-  };
+  // Tanggal kronologi dibuat (dari /grading), fallback ke tanggal grading dibuat. Format YYYY-MM-DD.
+  const getEntryDate = (entry) => String(entry?.tgl_kronologi || entry?.created_at || '').slice(0, 10);
 
   const formatTanggal = (ymd, opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) =>
     ymd ? new Date(`${ymd}T00:00:00`).toLocaleDateString('id-ID', opts) : 'Tanpa Tanggal';
