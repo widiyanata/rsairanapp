@@ -33,5 +33,10 @@ class AuthRequiredTest(SimpleTestCase):
     self.assertEqual(post(views.kronologi), 403)
     self.assertEqual(self.call(views.investigasi, kabid), 403)
     self.assertEqual(self.call(views.verifikasiKronologi, kabid), 403)
+
+    # dokter: hanya buat kronologi, tidak boleh grading/investigasi
+    dokter = views.make_token({'id': 'DR001', 'username': 'd', 'role': 'dokter'})
+    self.assertEqual(self.call(views.grading, dokter), 403)
+    self.assertEqual(self.call(views.investigasi, dokter), 403)
     with mock.patch('time.time', return_value=time.time() + views.TOKEN_MAX_AGE + 10):
       self.assertEqual(self.call(views.userMutu, admin), 401)

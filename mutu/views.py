@@ -21,7 +21,7 @@ TOKEN_MAX_AGE = 12 * 3600
 # Semua role yang login dengan password (lainya tidak termasuk)
 STAF_ROLES = ('perawat', 'karyawan', 'karu', 'kasie', 'mutu')
 # Role yang hanya boleh melihat kronologi buatannya sendiri
-OWN_ONLY_ROLES = ('lainya', 'perawat', 'karyawan')
+OWN_ONLY_ROLES = ('lainya', 'perawat', 'karyawan', 'dokter')
 # Kabid: hanya lihat kronologi & grading, tidak boleh menyimpan apa pun
 KABID = 'kabid'
 
@@ -259,7 +259,7 @@ def cari_user(request):
     }
     return JsonResponse(res, safe=False)
 
-# Cari staf gabungan (perawat + karyawan) untuk login
+# Cari staf gabungan (perawat + dokter + karyawan) untuk login
 def cari_staf(request):
   cari = request.GET.get('cari')
 
@@ -278,17 +278,22 @@ def cari_staf(request):
           SELECT FMPPERAWAT_ID AS ID, FMPPERAWATN AS NAMA, 'perawat' AS SUMBER
           FROM PERAWAT
           WHERE FMPPERAWATN LIKE %s
+          UNION ALL
+          SELECT FMDDOKTER_ID, FMDDOKTERN, 'dokter' FROM DOKTER
+          WHERE FMDDOKTERN LIKE %s
       """
       userspriv_q = f"""
           SELECT U.USER_ID AS ID, U.USER_NAME AS NAMA, 'karyawan' AS SUMBER
           FROM USERSPRIV U
           WHERE U.USER_NAME LIKE %s AND {not_in_perawat}
       """
-      params = [cari_val, cari_val]
+      params = [cari_val, cari_val, cari_val]
   else:
       perawat_q = """
           SELECT FMPPERAWAT_ID AS ID, FMPPERAWATN AS NAMA, 'perawat' AS SUMBER
           FROM PERAWAT
+          UNION ALL
+          SELECT FMDDOKTER_ID, FMDDOKTERN, 'dokter' FROM DOKTER
       """
       userspriv_q = f"""
           SELECT U.USER_ID AS ID, U.USER_NAME AS NAMA, 'karyawan' AS SUMBER
@@ -969,7 +974,7 @@ def loginMutu(request):
       }
     })
   
-# Login perawat (PERAWAT) / karyawan (USERSPRIV); password dicek di server
+# Login perawat (PERAWAT) / dokter (DOKTER) / karyawan (USERSPRIV); password dicek di server
 @csrf_exempt
 def loginStaf(request):
   if request.method != 'POST':
@@ -980,6 +985,8 @@ def loginStaf(request):
 
   if sumber == 'perawat':
     query = "SELECT TOP 1 FMPPERAWAT_ID AS ID, FMPPERAWATN AS NAMA, FMPPW AS PASSWORD FROM PERAWAT WHERE FMPPERAWAT_ID = %s"
+  elif sumber == 'dokter':
+    query = "SELECT TOP 1 FMDDOKTER_ID AS ID, FMDDOKTERN AS NAMA, PW AS PASSWORD FROM DOKTER WHERE FMDDOKTER_ID = %s"
   elif sumber == 'karyawan':
     query = "SELECT TOP 1 USER_ID AS ID, USER_NAME AS NAMA, USER_PASSWORD AS PASSWORD FROM USERSPRIV WHERE USER_ID = %s"
   else:

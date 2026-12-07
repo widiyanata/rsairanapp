@@ -535,6 +535,7 @@ export default function UserManagement() {
                 <option value="kabid">Kepala Bidang (Kabid)</option>
                 <option value="karu">Kepala Ruangan (Karu)</option>
                 <option value="perawat">Tenaga Perawat</option>
+                <option value="dokter">Dokter</option>
                 <option value="lainya">Karyawan Lainnya</option>
               </select>
             </div>
