@@ -17,7 +17,13 @@ const WAJIB_RINCIAN = [
 ];
 
 // Matriks grading risiko (Pedoman Pelaporan IKP KKPRS): baris = probabilitas 5..1, kolom = dampak 1..5
-const DAMPAK = ['Tidak Signifikan', 'Minor', 'Moderat', 'Mayor', 'Katastropik'];
+const DAMPAK = [
+  { label: 'Tidak Signifikan', ket: 'Tidak ada cedera' },
+  { label: 'Minor', ket: 'Cedera ringan (mis. luka lecet), cukup dengan pertolongan pertama' },
+  { label: 'Moderat', ket: 'Cedera sedang (mis. luka robek), fungsi berkurang tapi reversibel, atau perawatan jadi lebih lama' },
+  { label: 'Mayor', ket: 'Cedera berat (mis. cacat, lumpuh), fungsi hilang dan irreversibel' },
+  { label: 'Katastropik', ket: 'Kematian yang tidak berhubungan dengan perjalanan penyakit' },
+];
 const PROBABILITAS = [
   { skor: 5, label: 'Sangat sering', ket: 'tiap minggu / bulan' },
   { skor: 4, label: 'Sering', ket: 'beberapa kali / tahun' },
@@ -1049,15 +1055,43 @@ export default function GradingForm() {
                         </div>
 
                         <label className="form-label fw-bold">Grading Risiko Kejadian * (Diisi oleh atasan pelapor / Karu)</label>
+                        <details className="no-print border rounded p-2 mb-2 bg-light small">
+                          <summary className="fw-semibold text-primary cursor-pointer">
+                            <i className="fas fa-info-circle me-1"></i>Panduan cara menentukan grading
+                          </summary>
+                          <div className="mt-2">
+                            <div className="fw-bold">Langkah 1 – Tentukan Dampak (akibat terhadap pasien):</div>
+                            <ol className="mb-2">
+                              {DAMPAK.map((d) => (
+                                <li key={d.label}><strong>{d.label}</strong>: {d.ket}</li>
+                              ))}
+                            </ol>
+                            <div className="fw-bold">Langkah 2 – Tentukan Probabilitas:</div>
+                            <p className="mb-2">Seberapa sering kejadian serupa terjadi di rumah sakit (lihat keterangan di setiap baris matriks).</p>
+                            <div className="fw-bold">Langkah 3 – Klik sel di persimpangan keduanya:</div>
+                            <p className="mb-2">Warna dan tindak lanjutnya otomatis muncul di bawah matriks.</p>
+                            <ul className="list-unstyled mb-2">
+                              {Object.entries(WARNA).map(([warna, w]) => (
+                                <li key={warna}>
+                                  <span className={`badge ${w.bg} me-1`} style={{ minWidth: '60px' }}>{warna.toUpperCase()}</span>
+                                  <strong>{w.level}</strong> – {w.tindakan}
+                                </li>
+                              ))}
+                            </ul>
+                            <div className="fst-italic">
+                              Contoh: pasien jatuh dengan luka lecet (<strong>Minor = 2</strong>), kejadian serupa beberapa kali setahun (<strong>Sering = 4</strong>) → <strong>HIJAU – Moderat</strong>.
+                            </div>
+                          </div>
+                        </details>
                         <div className="table-responsive mb-2">
                           <table className="table table-bordered table-sm text-center align-middle mb-1" style={{ fontSize: '11px', minWidth: '520px' }}>
                             <thead>
                               <tr className="table-light">
                                 <th rowSpan="2" className="text-start">Probabilitas \ Dampak</th>
-                                {DAMPAK.map((d, i) => <th key={d}>{i + 1}</th>)}
+                                {DAMPAK.map((d, i) => <th key={d.label}>{i + 1}</th>)}
                               </tr>
                               <tr className="table-light">
-                                {DAMPAK.map((d) => <th key={d} className="fw-normal">{d}</th>)}
+                                {DAMPAK.map((d) => <th key={d.label} className="fw-normal">{d.label}</th>)}
                               </tr>
                             </thead>
                             <tbody>

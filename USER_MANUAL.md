@@ -168,6 +168,8 @@ Buka tab **II. RINCIAN**, lengkapi seluruh isian berikut:
 3. **Kronologis Insiden**: Rangkuman kronologi kejadian berdasarkan investigasi unit.
 4. **Jenis Insiden**:
    * `KNC (Kejadian Nyaris Cedera)`: Terpapar tapi belum sempat terjadi cedera (near miss).
+   * `KTC (Kejadian Tidak Cedera)`: Insiden sudah terpapar ke pasien, tetapi tidak menimbulkan cedera (no harm).
+   * `KPCS (Kondisi Potensial Cedera Signifikan)`: Kondisi yang berpotensi menimbulkan cedera, tetapi belum terjadi insiden.
    * `KTD (Kejadian Tidak Diharapkan)`: Insiden yang mengakibatkan cedera pada pasien.
    * `SENTINEL`: Kejadian tidak terduga yang mengakibatkan kematian atau cedera permanen.
 5. **Orang Pertama yang Melaporkan**: Pilih Karyawan, Pasien, Keluarga, Pengunjung, atau Lain-lain.
@@ -177,15 +179,56 @@ Buka tab **II. RINCIAN**, lengkapi seluruh isian berikut:
    * Kematian
    * Cedera Irreversibel / Cedera Berat
    * Cedera Reversibel / Cedera Sedang
-   * Cedera Ringan / Tidak Ada Cedera
+   * Cedera Ringan
+   * Tidak Ada Cedera
 9. **Tindakan Segera**: Penanganan awal yang langsung dilakukan oleh petugas setelah insiden.
 10. **Tindakan Dilakukan Oleh**: Tim, Dokter, Perawat, atau Petugas lainnya.
 11. **Kejadian Sama di Unit Lain**: Pilih Ya/Tidak (jika Ya, sebutkan waktu dan langkah penanganannya).
-12. **Grading Risiko Kejadian**: Tentukan warna matriks risiko berdasarkan dampak (konsekuensi) dan frekuensi (probabilitas):
-    * 🔵 **BIRU**: Risiko Rendah
-    * 🟢 **HIJAU**: Risiko Sedang
-    * 🟡 **KUNING**: Risiko Tinggi
-    * 🔴 **MERAH**: Risiko Ekstrim / Sangat Tinggi
+12. **Grading Risiko Kejadian**: Klik satu sel pada matriks Dampak × Probabilitas. Warna sel menjadi grading risiko (lihat panduan di bawah).
+
+#### Panduan Matriks Grading Risiko
+Panduan ini juga tersedia langsung di form: klik **Panduan cara menentukan grading** di atas matriks pada tab **II. RINCIAN**.
+
+**Langkah 1 – Tentukan skor Dampak (akibat terhadap pasien):**
+
+| Skor | Dampak | Keterangan |
+|---|---|---|
+| 1 | Tidak Signifikan | Tidak ada cedera |
+| 2 | Minor | Cedera ringan (mis. luka lecet), cukup dengan pertolongan pertama |
+| 3 | Moderat | Cedera sedang (mis. luka robek), fungsi berkurang tapi reversibel, atau perawatan jadi lebih lama |
+| 4 | Mayor | Cedera berat (mis. cacat, lumpuh), fungsi hilang dan irreversibel |
+| 5 | Katastropik | Kematian yang tidak berhubungan dengan perjalanan penyakit |
+
+**Langkah 2 – Tentukan skor Probabilitas (seberapa sering kejadian serupa terjadi):**
+
+| Skor | Probabilitas | Frekuensi |
+|---|---|---|
+| 5 | Sangat sering | Tiap minggu / bulan |
+| 4 | Sering | Beberapa kali / tahun |
+| 3 | Mungkin | 1 – <2 tahun sekali |
+| 2 | Jarang | >2 – <5 tahun sekali |
+| 1 | Sangat jarang | >5 tahun sekali |
+
+**Langkah 3 – Klik sel di persimpangan Probabilitas (baris) dan Dampak (kolom):**
+
+| Probabilitas \ Dampak | 1 Tidak Signifikan | 2 Minor | 3 Moderat | 4 Mayor | 5 Katastropik |
+|---|---|---|---|---|---|
+| 5 Sangat sering | 🟢 Moderat | 🟢 Moderat | 🟡 Tinggi | 🔴 Ekstrim | 🔴 Ekstrim |
+| 4 Sering | 🟢 Moderat | 🟢 Moderat | 🟡 Tinggi | 🔴 Ekstrim | 🔴 Ekstrim |
+| 3 Mungkin | 🔵 Rendah | 🟢 Moderat | 🟡 Tinggi | 🔴 Ekstrim | 🔴 Ekstrim |
+| 2 Jarang | 🔵 Rendah | 🔵 Rendah | 🟢 Moderat | 🟡 Tinggi | 🔴 Ekstrim |
+| 1 Sangat jarang | 🔵 Rendah | 🔵 Rendah | 🟢 Moderat | 🟡 Tinggi | 🔴 Ekstrim |
+
+**Tindak lanjut berdasarkan warna:**
+
+| Warna | Level | Tindak Lanjut |
+|---|---|---|
+| 🔵 BIRU | Rendah | Investigasi sederhana oleh atasan langsung, maks. 1 minggu |
+| 🟢 HIJAU | Moderat | Investigasi sederhana oleh manajer / pimpinan klinis, maks. 2 minggu |
+| 🟡 KUNING | Tinggi | Investigasi komprehensif / RCA oleh Kepala Bagian / Direktur, maks. 45 hari |
+| 🔴 MERAH | Ekstrim | Investigasi komprehensif / RCA oleh Direktur / Kepala RS, maks. 45 hari |
+
+**Contoh:** pasien jatuh dengan luka lecet (Dampak **Minor = 2**), kejadian serupa terjadi beberapa kali setahun (Probabilitas **Sering = 4**). Hasilnya **🟢 HIJAU – Moderat**.
 
 ### Langkah 4: Tanda Tangan Karu & Pemilihan Kasie (Tab III)
 1. Pindah ke tab **TTD & VERIFIKASI**.

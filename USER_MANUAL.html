@@ -948,22 +948,75 @@
           <img src="manual_assets/06_grading_rincian.png" alt="Form Rincian Kejadian" class="screenshot-img">
         </div>
         <div class="screenshot-caption">
-          <i class="fas fa-camera"></i> <strong>Gambar 5.2:</strong> Pengisian Rincian Kejadian, Jenis Insiden (KNC/KTD/Sentinel), dan Skoring Matriks Risiko.
+          <i class="fas fa-camera"></i> <strong>Gambar 5.2:</strong> Pengisian Rincian Kejadian, Jenis Insiden (KNC/KTC/KPCS/KTD/Sentinel), dan Matriks Grading Risiko.
         </div>
       </div>
 
       <h3>Poin Evaluasi yang Wajib Diisi Karu:</h3>
       <ul>
-        <li><strong>Jenis Insiden:</strong> KNC (Nyaris Cedera), KTD (Tidak Diharapkan), atau SENTINEL.</li>
-        <li><strong>Akibat Insiden:</strong> Kematian, Cedera Irreversibel (Berat), Cedera Reversibel (Sedang), atau Cedera Ringan.</li>
+        <li><strong>Jenis Insiden:</strong> KNC (Kejadian Nyaris Cedera), KTC (Kejadian Tidak Cedera), KPCS (Kondisi Potensial Cedera Signifikan), KTD (Kejadian Tidak Diharapkan), atau SENTINEL.</li>
+        <li><strong>Akibat Insiden:</strong> Kematian, Cedera Irreversibel (Berat), Cedera Reversibel (Sedang), Cedera Ringan, atau Tidak ada cedera.</li>
         <li><strong>Tindakan Segera:</strong> Tindakan awal yang langsung dilakukan petugas beserta hasilnya.</li>
-        <li><strong>Grading Risiko Kejadian:</strong>
-          <span style="color: #0284c7; font-weight: 700;">[BIRU - Rendah]</span>, 
-          <span style="color: #16a34a; font-weight: 700;">[HIJAU - Sedang]</span>, 
-          <span style="color: #d97706; font-weight: 700;">[KUNING - Tinggi]</span>, atau 
-          <span style="color: #dc2626; font-weight: 700;">[MERAH - Ekstrim]</span>.
-        </li>
+        <li><strong>Grading Risiko Kejadian:</strong> dipilih dengan mengklik satu sel pada matriks Dampak × Probabilitas. Lihat panduan di bawah.</li>
       </ul>
+
+      <h3>C. Panduan Matriks Grading Risiko</h3>
+      <p>Grading ditentukan dari dua penilaian: <strong>Dampak</strong> (seberapa berat akibatnya terhadap pasien) dan <strong>Probabilitas</strong> (seberapa sering kejadian serupa terjadi). Warna sel di persimpangan keduanya menjadi grading risiko.</p>
+
+      <p><strong>Langkah 1 – Tentukan skor Dampak:</strong></p>
+      <table class="data-table">
+        <tr><th style="width: 70px;">Skor</th><th style="width: 160px;">Dampak</th><th>Keterangan</th></tr>
+        <tr><td>1</td><td>Tidak Signifikan</td><td>Tidak ada cedera</td></tr>
+        <tr><td>2</td><td>Minor</td><td>Cedera ringan (mis. luka lecet), cukup dengan pertolongan pertama</td></tr>
+        <tr><td>3</td><td>Moderat</td><td>Cedera sedang (mis. luka robek), fungsi berkurang tapi reversibel, atau perawatan jadi lebih lama</td></tr>
+        <tr><td>4</td><td>Mayor</td><td>Cedera berat (mis. cacat, lumpuh), fungsi hilang dan irreversibel</td></tr>
+        <tr><td>5</td><td>Katastropik</td><td>Kematian yang tidak berhubungan dengan perjalanan penyakit</td></tr>
+      </table>
+
+      <p><strong>Langkah 2 – Tentukan skor Probabilitas:</strong></p>
+      <table class="data-table">
+        <tr><th style="width: 70px;">Skor</th><th style="width: 160px;">Probabilitas</th><th>Frekuensi kejadian serupa</th></tr>
+        <tr><td>5</td><td>Sangat sering</td><td>Tiap minggu / bulan</td></tr>
+        <tr><td>4</td><td>Sering</td><td>Beberapa kali / tahun</td></tr>
+        <tr><td>3</td><td>Mungkin</td><td>1 – &lt;2 tahun sekali</td></tr>
+        <tr><td>2</td><td>Jarang</td><td>&gt;2 – &lt;5 tahun sekali</td></tr>
+        <tr><td>1</td><td>Sangat jarang</td><td>&gt;5 tahun sekali</td></tr>
+      </table>
+
+      <p><strong>Langkah 3 – Klik sel di persimpangan Probabilitas (baris) dan Dampak (kolom):</strong></p>
+      <div style="overflow-x: auto;">
+        <table class="data-table" style="text-align: center; min-width: 560px;">
+          <tr>
+            <th>Probabilitas \ Dampak</th>
+            <th style="text-align: center;">1<br><small>Tidak Signifikan</small></th>
+            <th style="text-align: center;">2<br><small>Minor</small></th>
+            <th style="text-align: center;">3<br><small>Moderat</small></th>
+            <th style="text-align: center;">4<br><small>Mayor</small></th>
+            <th style="text-align: center;">5<br><small>Katastropik</small></th>
+          </tr>
+          <tr><th>5. Sangat sering</th><td style="background:#198754;color:#fff;text-align:center;">Moderat</td><td style="background:#198754;color:#fff;text-align:center;">Moderat</td><td style="background:#ffc107;text-align:center;">Tinggi</td><td style="background:#dc3545;color:#fff;text-align:center;">Ekstrim</td><td style="background:#dc3545;color:#fff;text-align:center;">Ekstrim</td></tr>
+          <tr><th>4. Sering</th><td style="background:#198754;color:#fff;text-align:center;">Moderat</td><td style="background:#198754;color:#fff;text-align:center;">Moderat</td><td style="background:#ffc107;text-align:center;">Tinggi</td><td style="background:#dc3545;color:#fff;text-align:center;">Ekstrim</td><td style="background:#dc3545;color:#fff;text-align:center;">Ekstrim</td></tr>
+          <tr><th>3. Mungkin</th><td style="background:#0d6efd;color:#fff;text-align:center;">Rendah</td><td style="background:#198754;color:#fff;text-align:center;">Moderat</td><td style="background:#ffc107;text-align:center;">Tinggi</td><td style="background:#dc3545;color:#fff;text-align:center;">Ekstrim</td><td style="background:#dc3545;color:#fff;text-align:center;">Ekstrim</td></tr>
+          <tr><th>2. Jarang</th><td style="background:#0d6efd;color:#fff;text-align:center;">Rendah</td><td style="background:#0d6efd;color:#fff;text-align:center;">Rendah</td><td style="background:#198754;color:#fff;text-align:center;">Moderat</td><td style="background:#ffc107;text-align:center;">Tinggi</td><td style="background:#dc3545;color:#fff;text-align:center;">Ekstrim</td></tr>
+          <tr><th>1. Sangat jarang</th><td style="background:#0d6efd;color:#fff;text-align:center;">Rendah</td><td style="background:#0d6efd;color:#fff;text-align:center;">Rendah</td><td style="background:#198754;color:#fff;text-align:center;">Moderat</td><td style="background:#ffc107;text-align:center;">Tinggi</td><td style="background:#dc3545;color:#fff;text-align:center;">Ekstrim</td></tr>
+        </table>
+      </div>
+
+      <p><strong>Tindak lanjut berdasarkan warna:</strong></p>
+      <table class="data-table">
+        <tr><th style="width: 110px;">Warna</th><th style="width: 100px;">Level</th><th>Tindak Lanjut</th></tr>
+        <tr><td><span style="background:#0d6efd;color:#fff;padding:2px 10px;border-radius:4px;font-weight:700;">BIRU</span></td><td>Rendah</td><td>Investigasi sederhana oleh atasan langsung, maks. 1 minggu</td></tr>
+        <tr><td><span style="background:#198754;color:#fff;padding:2px 10px;border-radius:4px;font-weight:700;">HIJAU</span></td><td>Moderat</td><td>Investigasi sederhana oleh manajer / pimpinan klinis, maks. 2 minggu</td></tr>
+        <tr><td><span style="background:#ffc107;padding:2px 10px;border-radius:4px;font-weight:700;">KUNING</span></td><td>Tinggi</td><td>Investigasi komprehensif / RCA oleh Kepala Bagian / Direktur, maks. 45 hari</td></tr>
+        <tr><td><span style="background:#dc3545;color:#fff;padding:2px 10px;border-radius:4px;font-weight:700;">MERAH</span></td><td>Ekstrim</td><td>Investigasi komprehensif / RCA oleh Direktur / Kepala RS, maks. 45 hari</td></tr>
+      </table>
+
+      <p><strong>Contoh:</strong> pasien jatuh dengan luka lecet (Dampak <strong>Minor = 2</strong>), dan kejadian serupa terjadi beberapa kali setahun (Probabilitas <strong>Sering = 4</strong>). Hasilnya <strong>HIJAU – Moderat</strong>.</p>
+
+      <div class="alert-box alert-info">
+        <i class="fas fa-info-circle"></i>
+        <div>Panduan ini juga tersedia langsung di form. Klik <strong>Panduan cara menentukan grading</strong> di atas matriks pada tab <strong>II. RINCIAN</strong> saat mengisi.</div>
+      </div>
     </section>
 
     <!-- SECTION 6: VERIFIKASI KASIE -->
