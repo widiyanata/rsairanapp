@@ -323,7 +323,7 @@ def cari_staf(request):
 def grading(request):
   if request.method == 'GET':
     query = """
-    SELECT mutu_grading_insiden.*, mutu_investigasi.investigasi, PASIEN.NAMAPASIEN, PASIEN.KD_PASIEN, mutu_investigasi.rekomendasi, mutu_verifikasi.status as verifikasi,
+    SELECT mutu_grading_insiden.*, mutu_investigasi.investigasi, PASIEN.NAMAPASIEN, PASIEN.KD_PASIEN, mutu_investigasi.rekomendasi, mutu_investigasi.dilihat_kabid, mutu_investigasi.tgl_dilihat_kabid, mutu_investigasi.dibuat_oleh as investigasi_dibuat_oleh, mutu_verifikasi.status as verifikasi,
       (SELECT MIN(k.Tanggal) FROM mutu_kronologi_kejadian k WHERE k.no_transaksi = mutu_grading_insiden.no_transaksi) as tgl_kronologi
     FROM mutu_grading_insiden 
     LEFT JOIN PASIEN ON mutu_grading_insiden.no_rm = PASIEN.KD_PASIEN  
@@ -486,7 +486,7 @@ def grading(request):
   
 # Investigasi
 @csrf_exempt
-@auth_required(*STAF_ROLES)
+@auth_required(*STAF_ROLES, KABID)
 def investigasi(request):
   if request.method == 'GET':
     query = "SELECT * FROM mutu_investigasi ORDER BY id_investigasi DESC"
@@ -514,6 +514,8 @@ def investigasi(request):
     return JsonResponse(res, safe=False)
 
   elif request.method == 'POST':
+    if request.auth.get('role') == KABID:
+      return JsonResponse({'status': False, 'message': 'Forbidden'}, status=403)
     data = json.loads(request.body)
     pasien = data.get('pasien', {})
     investigasi = data.get('investigasi', {})
@@ -555,6 +557,27 @@ def investigasi(request):
     return JsonResponse({'status': True, 'message': 'Data berhasil disimpan'})
 
   return JsonResponse({'status': False, 'message': 'Method not allowed'})
+
+# Kabid menandai investigasi sudah dilihat (sekali, tidak bisa ditimpa)
+@csrf_exempt
+@auth_required(KABID)
+def investigasiDilihat(request):
+  if request.method != 'POST':
+    return JsonResponse({'status': False, 'message': 'Method not allowed'}, status=405)
+  no_transaksi = json.loads(request.body).get('no_transaksi')
+  if not no_transaksi:
+    return JsonResponse({'status': False, 'message': 'no_transaksi wajib diisi'}, status=400)
+  with connection.cursor() as cursor:
+    cursor.execute("SELECT TOP 1 nama FROM mutu_users WHERE id = %s", [request.auth.get('id')])
+    row = cursor.fetchone()
+    kabid = json.dumps({'id': request.auth.get('id'), 'nama': row[0] if row else request.auth.get('username')})
+    cursor.execute(
+      "UPDATE mutu_investigasi SET dilihat_kabid = %s, tgl_dilihat_kabid = GETDATE() WHERE no_transaksi = %s AND dilihat_kabid IS NULL",
+      [kabid, no_transaksi])
+    updated = cursor.rowcount
+  if not updated:
+    return JsonResponse({'status': False, 'message': 'Investigasi tidak ditemukan atau sudah ditandai'}, status=409)
+  return JsonResponse({'status': True, 'message': 'Investigasi ditandai sudah dilihat Kabid'})
 
 # Login Perawat
 def login(request):

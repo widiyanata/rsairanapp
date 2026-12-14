@@ -36,7 +36,7 @@ export const MENU_ITEMS = [
     name: 'Investigasi',
     path: '/investigasi',
     icon: 'fas fa-search-plus',
-    roles: [ROLES.MUTU, ROLES.ADMIN],
+    roles: [ROLES.MUTU, ROLES.KABID, ROLES.ADMIN],
   },
   {
     name: 'User Management',
@@ -66,7 +66,7 @@ export const DASHBOARD_CARDS = [
     description: 'Investigasi komprehensif oleh Komite Mutu.',
     icon: 'fas fa-search-plus',
     path: '/investigasi',
-    roles: [ROLES.MUTU, ROLES.ADMIN],
+    roles: [ROLES.MUTU, ROLES.KABID, ROLES.ADMIN],
   },
   {
     title: 'User Management',

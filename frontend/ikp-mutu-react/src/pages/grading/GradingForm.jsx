@@ -4,6 +4,7 @@ import api from '../../config/api';
 import SignatureCanvas from '../../components/ui/SignatureCanvas';
 import { showLoading, hideLoading } from '../../components/ui/LoadingOverlay';
 import Swal from 'sweetalert2';
+import { Link } from 'react-router-dom';
 
 // Radio wajib di tab II (urut sesuai tampilan)
 const WAJIB_RINCIAN = [
@@ -459,6 +460,41 @@ export default function GradingForm() {
   const isKabid = user?.role === 'kabid';
   const isReadOnly = isLockedKaru || isKabid;
 
+  // Hasil investigasi Mutu untuk insiden terpilih (ikut di respons /grading)
+  const invRow = isKabid && selectedRow
+    ? riwayatGrading.find((g) => g.no_transaksi === selectedRow.no_transaksi && g.investigasi && g.investigasi !== '{}')
+    : null;
+  const invRekomendasi = (() => {
+    try {
+      return JSON.parse(invRow?.rekomendasi || '[]') || [];
+    } catch {
+      return [];
+    }
+  })();
+
+  const tandaiDilihat = async () => {
+    const res = await Swal.fire({
+      icon: 'question',
+      title: 'Tandai sudah dilihat?',
+      text: 'Nama dan waktu Anda akan tercatat dan tidak bisa dibatalkan.',
+      showCancelButton: true,
+      confirmButtonText: 'Ya, Mengetahui',
+      cancelButtonText: 'Batal',
+    });
+    if (!res.isConfirmed) return;
+    showLoading();
+    try {
+      await api.post('/investigasiDilihat', { no_transaksi: selectedRow.no_transaksi });
+      await getKronologi();
+      Swal.fire({ icon: 'success', title: 'Ditandai sudah dilihat', showConfirmButton: false, timer: 1500 });
+    } catch (err) {
+      console.error(err);
+      Swal.fire('Gagal', err.response?.data?.message || 'Tidak bisa menandai investigasi.', 'error');
+    } finally {
+      hideLoading();
+    }
+  };
+
   // Tab config
   const tabs = [
     { id: 'data-pasien', label: 'I. DATA' },
@@ -831,6 +867,44 @@ export default function GradingForm() {
                     <div className="alert alert-secondary d-flex align-items-center gap-2 py-2 mb-3 no-print small">
                       <i className="fas fa-eye"></i>
                       <span>Mode Kabid: data kronologi & grading dari Karu hanya bisa dilihat dan dicetak.</span>
+                    </div>
+                  )}
+
+                  {invRow && (
+                    <div className="border border-info rounded-3 p-3 mb-3 no-print small">
+                      <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+                        <span className="fw-bold text-info-emphasis"><i className="fas fa-search-plus me-1"></i> Hasil Investigasi Komite Mutu</span>
+                        <Link to={`/investigasi?cari=${encodeURIComponent(selectedRow.no_transaksi)}`} className="small">
+                          Buka lengkap <i className="fas fa-arrow-right ms-1"></i>
+                        </Link>
+                      </div>
+                      {invRekomendasi.some((r) => r.Rekomendasi || r.Tindakan) ? (
+                        <div className="table-responsive">
+                          <table className="table table-sm table-bordered mb-2">
+                            <thead className="table-light">
+                              <tr><th>Rekomendasi</th><th>Tindakan</th><th>Penanggung Jawab</th><th>Tanggal</th></tr>
+                            </thead>
+                            <tbody>
+                              {invRekomendasi.map((r, i) => (
+                                <tr key={i}><td>{r.Rekomendasi}</td><td>{r.Tindakan}</td><td>{r.PenanggungJawab}</td><td>{r.Tanggal}</td></tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <p className="text-muted mb-2">Belum ada rekomendasi.</p>
+                      )}
+                      {invRow.dilihat_kabid ? (
+                        <div className="text-muted">
+                          <i className="fas fa-eye text-info me-1"></i>
+                          Dilihat Kabid: <strong>{(() => { try { return JSON.parse(invRow.dilihat_kabid).nama; } catch { return '-'; } })()}</strong>
+                          {invRow.tgl_dilihat_kabid && ` pada ${new Date(invRow.tgl_dilihat_kabid).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`}
+                        </div>
+                      ) : (
+                        <button type="button" className="btn btn-info btn-sm rounded-pill px-3" onClick={tandaiDilihat}>
+                          <i className="fas fa-check me-1"></i> Mengetahui
+                        </button>
+                      )}
                     </div>
                   )}
 

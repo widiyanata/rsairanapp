@@ -28,9 +28,12 @@ export default function InvestigasiForm() {
 
   // Filter & Search state
   const [activeTab, setActiveTab] = useState('all'); // 'all', 'ready', 'investigated', 'pending_kasie'
-  const [searchQuery, setSearchQuery] = useState('');
+  // ?cari=... dari tautan "Buka lengkap" di halaman Grading
+  const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(window.location.search).get('cari') || '');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [jenisFilter, setJenisFilter] = useState('');
+  const isKabid = user?.role === 'kabid';
   const [collapsedDates, setCollapsedDates] = useState({});
   const toggleDate = (tgl) => setCollapsedDates((prev) => ({ ...prev, [tgl]: !prev[tgl] }));
 
@@ -99,6 +102,26 @@ export default function InvestigasiForm() {
     }
   };
 
+  const parseJson = (v) => {
+    try {
+      return (typeof v === 'string' ? JSON.parse(v) : v) || {};
+    } catch {
+      return {};
+    }
+  };
+
+  // Jenis insiden dari investigasi Mutu, fallback ke grading Karu
+  const getJenisInsiden = (entry) => parseJson(entry?.investigasi).jenisInsiden || parseJson(entry?.rincian_kejadian).jenisInsiden || '';
+
+  // dibuat_oleh tersimpan sebagai JSON string dari JSON string user (ter-encode dua kali)
+  const getPembuatInvestigasi = (entry) => {
+    let u = parseJson(entry?.investigasi_dibuat_oleh);
+    if (typeof u === 'string') u = parseJson(u);
+    return u?.nama || u?.username || '';
+  };
+
+  const formatWaktu = (t) => (t ? new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+
   const getGradeInfo = (entry) => {
     let rincian = {};
     try {
@@ -144,6 +167,7 @@ export default function InvestigasiForm() {
     riwayatGrading.forEach((item) => {
       const tgl = getEntryDate(item);
       if ((dateFrom && tgl < dateFrom) || (dateTo && tgl > dateTo)) return;
+      if (jenisFilter && getJenisInsiden(item) !== jenisFilter) return;
       all++;
       const isKasie = isKasieVerified(item);
       const isInv = hasInvestigasi(item);
@@ -158,7 +182,7 @@ export default function InvestigasiForm() {
       investigated,
       pendingKasie,
     };
-  }, [riwayatGrading, dateFrom, dateTo]);
+  }, [riwayatGrading, dateFrom, dateTo, jenisFilter]);
 
   const filteredGrading = useMemo(() => {
     return riwayatGrading.filter((item) => {
@@ -168,6 +192,7 @@ export default function InvestigasiForm() {
 
       if (dateFrom && tgl < dateFrom) return false;
       if (dateTo && tgl > dateTo) return false;
+      if (jenisFilter && getJenisInsiden(item) !== jenisFilter) return false;
       if (activeTab === 'ready' && (!isKasie || isInv)) return false;
       if (activeTab === 'investigated' && !isInv) return false;
       if (activeTab === 'pending_kasie' && isKasie) return false;
@@ -191,7 +216,7 @@ export default function InvestigasiForm() {
 
       return true;
     }).sort((a, b) => getEntryDate(b).localeCompare(getEntryDate(a)));
-  }, [riwayatGrading, activeTab, searchQuery, dateFrom, dateTo]);
+  }, [riwayatGrading, activeTab, searchQuery, dateFrom, dateTo, jenisFilter]);
 
   const groupCounts = useMemo(() => {
     const c = {};
@@ -212,15 +237,17 @@ export default function InvestigasiForm() {
       grades[g.grade]++;
       if (hasInvestigasi(e)) sudahInv++;
       if (!isKasieVerified(e)) menungguKasie++;
-      const header = tgl !== lastTgl ? `<tr class="grp"><td colspan="7">${esc(formatTanggal(tgl))}</td></tr>` : '';
+      const header = tgl !== lastTgl ? `<tr class="grp"><td colspan="9">${esc(formatTanggal(tgl))}</td></tr>` : '';
       lastTgl = tgl;
       return `${header}<tr><td>${i + 1}</td><td>${esc(e.NAMAPASIEN)}</td><td>${esc(e.no_rm)}</td><td>${esc(e.no_transaksi)}</td>
-        <td>${esc(g.label)}</td><td>${isKasieVerified(e) ? 'Disahkan' : 'Menunggu'} - ${esc(getKasieInfo(e).name)}</td>
-        <td>${hasInvestigasi(e) ? 'Selesai' : 'Belum'}</td></tr>`;
+        <td>${esc(getJenisInsiden(e) || '-')}</td><td>${esc(g.label)}</td><td>${isKasieVerified(e) ? 'Disahkan' : 'Menunggu'} - ${esc(getKasieInfo(e).name)}</td>
+        <td>${hasInvestigasi(e) ? 'Selesai' : 'Belum'}</td>
+        <td>${e.dilihat_kabid ? `${esc(parseJson(e.dilihat_kabid).nama)} (${esc(formatWaktu(e.tgl_dilihat_kabid))})` : '-'}</td></tr>`;
     }).join('');
     const periode = dateFrom || dateTo
       ? `${formatTanggal(dateFrom, { day: 'numeric', month: 'long', year: 'numeric' }).replace('Tanpa Tanggal', 'awal')} s/d ${formatTanggal(dateTo, { day: 'numeric', month: 'long', year: 'numeric' }).replace('Tanpa Tanggal', 'sekarang')}`
       : 'Semua periode';
+    const judulJenis = jenisFilter ? ` &mdash; Jenis Insiden: <b>${esc(jenisFilter)}</b>` : '';
 
     const w = window.open('', '_blank');
     if (!w) return Swal.fire('Popup diblokir', 'Izinkan popup untuk mencetak laporan.', 'warning');
@@ -228,10 +255,10 @@ export default function InvestigasiForm() {
       <style>body{font-family:Arial,sans-serif;font-size:12px;margin:24px}h2,p{margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:12px}
       th,td{border:1px solid #000;padding:4px 6px;text-align:left}th{background:#eee}.grp td{background:#f3f3f3;font-weight:bold}
       .rekap td{border:1px solid #000;text-align:center}@page{size:A4;margin:1cm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>
-      <h2>Laporan Insiden Keselamatan Pasien</h2><p>RS Airan Raya &mdash; Komite Mutu</p><p>Periode: <b>${esc(periode)}</b></p>
+      <h2>Laporan Insiden Keselamatan Pasien</h2><p>RS Airan Raya &mdash; Komite Mutu</p><p>Periode: <b>${esc(periode)}</b>${judulJenis}</p>
       <table class="rekap"><tr><th>Total</th><th>Biru</th><th>Hijau</th><th>Kuning</th><th>Merah</th><th>Belum Grade</th><th>Sudah Investigasi</th><th>Menunggu Kasie</th></tr>
       <tr><td>${filteredGrading.length}</td><td>${grades.BIRU}</td><td>${grades.HIJAU}</td><td>${grades.KUNING}</td><td>${grades.MERAH}</td><td>${grades['N/A']}</td><td>${sudahInv}</td><td>${menungguKasie}</td></tr></table>
-      <table><thead><tr><th>#</th><th>Pasien</th><th>No RM</th><th>No Transaksi</th><th>Grade</th><th>Verifikasi Kasie</th><th>Investigasi</th></tr></thead>
+      <table><thead><tr><th>#</th><th>Pasien</th><th>No RM</th><th>No Transaksi</th><th>Jenis</th><th>Grade</th><th>Verifikasi Kasie</th><th>Investigasi</th><th>Dilihat Kabid</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="7" style="text-align:center">Tidak ada data</td></tr>'}</tbody></table>
       <p style="margin-top:12px;color:#555">Dicetak: ${esc(new Date().toLocaleString('id-ID'))}</p></body></html>`);
     w.document.close();
@@ -313,6 +340,32 @@ export default function InvestigasiForm() {
       }
     } catch (err) {
       console.error(err);
+    } finally {
+      hideLoading();
+    }
+  };
+
+  const tandaiDilihat = async () => {
+    const res = await Swal.fire({
+      icon: 'question',
+      title: 'Tandai sudah dilihat?',
+      text: 'Nama dan waktu Anda akan tercatat dan tidak bisa dibatalkan.',
+      showCancelButton: true,
+      confirmButtonText: 'Ya, Mengetahui',
+      cancelButtonText: 'Batal',
+    });
+    if (!res.isConfirmed) return;
+    showLoading();
+    try {
+      await api.post('/investigasiDilihat', { no_transaksi: selectedRow.no_transaksi });
+      const { data } = await api.get('/grading');
+      const rows = data.data || [];
+      setRiwayatGrading(rows);
+      setSelectedRow(rows.find((r) => r.no_transaksi === selectedRow.no_transaksi) || null);
+      Swal.fire({ icon: 'success', title: 'Ditandai sudah dilihat', showConfirmButton: false, timer: 1500 });
+    } catch (err) {
+      console.error(err);
+      Swal.fire('Gagal', err.response?.data?.message || 'Tidak bisa menandai investigasi.', 'error');
     } finally {
       hideLoading();
     }
@@ -553,6 +606,16 @@ export default function InvestigasiForm() {
 
                 {/* Periode: bulan atau range tanggal */}
                 <div className="d-flex flex-wrap align-items-center gap-1 mt-2" style={{ fontSize: '11px' }}>
+                  <select
+                    className="form-select form-select-sm"
+                    style={{ width: '120px', fontSize: '11px' }}
+                    title="Filter jenis insiden"
+                    value={jenisFilter}
+                    onChange={(e) => setJenisFilter(e.target.value)}
+                  >
+                    <option value="">Semua Jenis</option>
+                    {['KNC', 'KTC', 'KPCS', 'KTD', 'SENTINEL'].map((v) => <option key={v} value={v}>{v}</option>)}
+                  </select>
                   <input
                     type="month"
                     className="form-control form-control-sm"
@@ -641,9 +704,20 @@ export default function InvestigasiForm() {
                             )}
 
                             {isInv ? (
-                              <span className="badge bg-primary-subtle text-primary border border-primary fw-normal" style={{ fontSize: '10px' }}>
-                                <i className="fas fa-clipboard-check me-1"></i> Selesai Diinvestigasi
-                              </span>
+                              <>
+                                <span className="badge bg-primary-subtle text-primary border border-primary fw-normal" style={{ fontSize: '10px' }}>
+                                  <i className="fas fa-clipboard-check me-1"></i> Selesai Diinvestigasi
+                                </span>
+                                {entry.dilihat_kabid ? (
+                                  <span className="badge bg-info-subtle text-info-emphasis border border-info fw-normal" style={{ fontSize: '10px' }}>
+                                    <i className="fas fa-eye me-1"></i> Dilihat Kabid
+                                  </span>
+                                ) : (
+                                  <span className="badge bg-light text-muted border fw-normal" style={{ fontSize: '10px' }}>
+                                    Belum dilihat Kabid
+                                  </span>
+                                )}
+                              </>
                             ) : (
                               <span className="badge bg-light text-muted border fw-normal" style={{ fontSize: '10px' }}>
                                 Belum Diinvestigasi
@@ -651,7 +725,7 @@ export default function InvestigasiForm() {
                             )}
                           </div>
 
-                          {!entry.verifikasi && isSelected && (
+                          {!entry.verifikasi && isSelected && !isKabid && (
                             <div className="mt-3 pt-2 border-top">
                               <button
                                 className="btn btn-sm btn-outline-success w-100 rounded-pill py-2 d-flex align-items-center justify-content-center gap-2"
@@ -761,9 +835,14 @@ export default function InvestigasiForm() {
                               </td>
                               <td>
                                 {isInv ? (
-                                  <span className="badge bg-primary-subtle text-primary border border-primary fw-normal" style={{ fontSize: '10px' }}>
-                                    <i className="fas fa-check me-1"></i> Selesai
-                                  </span>
+                                  <div>
+                                    <span className="badge bg-primary-subtle text-primary border border-primary fw-normal" style={{ fontSize: '10px' }}>
+                                      <i className="fas fa-check me-1"></i> Selesai
+                                    </span>
+                                    <div className={`mt-1 ${entry.dilihat_kabid ? 'text-info-emphasis' : 'text-muted'}`} style={{ fontSize: '10px' }}>
+                                      {entry.dilihat_kabid ? <><i className="fas fa-eye me-1"></i>Kabid</> : 'Belum Kabid'}
+                                    </div>
+                                  </div>
                                 ) : (
                                   <span className="badge bg-light text-muted border fw-normal" style={{ fontSize: '10px' }}>
                                     Belum
@@ -771,7 +850,7 @@ export default function InvestigasiForm() {
                                 )}
                               </td>
                             </tr>
-                            {!entry.verifikasi && isSelected && (
+                            {!entry.verifikasi && isSelected && !isKabid && (
                               <tr className="bg-light">
                                 <td colSpan="5" className="ps-3 py-2">
                                   <div className="d-flex align-items-center justify-content-between">
@@ -1113,6 +1192,32 @@ export default function InvestigasiForm() {
               FORM LAPORAN INVESTIGASI SEDERHANA
             </h2>
 
+            {isKabid && (
+              <div className="alert alert-info d-flex align-items-center gap-2 mb-3 py-2 px-3 rounded-3 no-print small">
+                <i className="fas fa-eye"></i>
+                <span>Mode Kabid: laporan investigasi hanya bisa dilihat dan dicetak.</span>
+              </div>
+            )}
+
+            {/* Status Dilihat Kabid */}
+            {selectedRow && hasInvestigasi(selectedRow) && (
+              selectedRow.dilihat_kabid ? (
+                <div className="alert alert-light border d-flex align-items-center gap-2 mb-3 py-2 px-3 rounded-3 small">
+                  <i className="fas fa-eye text-info"></i>
+                  <span>
+                    Dilihat Kabid: <strong>{parseJson(selectedRow.dilihat_kabid).nama}</strong>
+                    {selectedRow.tgl_dilihat_kabid && <span> pada {formatWaktu(selectedRow.tgl_dilihat_kabid)}</span>}
+                  </span>
+                </div>
+              ) : isKabid ? (
+                <div className="d-flex justify-content-end mb-3 no-print">
+                  <button type="button" className="btn btn-info btn-sm rounded-pill px-3" onClick={tandaiDilihat}>
+                    <i className="fas fa-check me-1"></i> Mengetahui
+                  </button>
+                </div>
+              ) : null
+            )}
+
             {/* Banner Status Verifikasi Kasie */}
             {selectedRow && (
               isKasieVerified(selectedRow) ? (
@@ -1148,6 +1253,7 @@ export default function InvestigasiForm() {
             )}
 
             <form ref={formInvestigasiRef} onSubmit={submitForm}>
+              <fieldset disabled={isKabid} className="border-0 p-0 m-0">
               {/* Pasien Info */}
               <div className="mb-3">
                 <label className="label-minimal mb-1">Informasi Pasien</label>
@@ -1453,9 +1559,11 @@ export default function InvestigasiForm() {
                 </div>
               </div>
 
+              </fieldset>
+
               {/* Actions */}
               <div className="d-flex flex-column flex-sm-row justify-content-center gap-2 no-print my-4 pt-3 border-top">
-                {selectedRow && selectedRow.verifikasi !== 1 && (
+                {selectedRow && selectedRow.verifikasi !== 1 && !isKabid && (
                   <button
                     type="submit"
                     className="btn btn-dark py-2 px-3 rounded-3 d-flex align-items-center justify-content-center gap-2 shadow-sm"
@@ -1515,7 +1623,7 @@ export default function InvestigasiForm() {
                     <p className="mb-2 small">Sub Komite Keselamatan Pasien,</p>
                     <div style={{ height: '70px' }}></div>
                     <p className="fw-bold text-decoration-underline mb-0 small">
-                      ( {user?.nama || user?.username || '..............................'} )
+                      ( {getPembuatInvestigasi(selectedRow) || (!isKabid && (user?.nama || user?.username)) || '..............................'} )
                     </p>
                   </div>
                 </div>

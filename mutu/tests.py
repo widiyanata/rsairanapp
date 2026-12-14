@@ -26,12 +26,16 @@ class AuthRequiredTest(SimpleTestCase):
     self.assertEqual(self.call(views.updatePermissions, karu), 403)
     self.assertEqual(self.call(views.grading, lainya), 403)
 
-    # kabid: hanya lihat, tidak boleh simpan grading/kronologi, tidak boleh investigasi
+    # kabid: hanya lihat, tidak boleh simpan grading/kronologi/investigasi
     kabid = views.make_token({'id': '4', 'username': 'k', 'role': 'kabid'})
-    post = lambda view: view(RequestFactory().post('/', '{}', content_type='application/json', HTTP_AUTHORIZATION=f'Bearer {kabid}')).status_code
+    mutu = views.make_token({'id': '5', 'username': 'm', 'role': 'mutu'})
+    post = lambda view, tok=kabid: view(RequestFactory().post('/', '{}', content_type='application/json', HTTP_AUTHORIZATION=f'Bearer {tok}')).status_code
     self.assertEqual(post(views.grading), 403)
     self.assertEqual(post(views.kronologi), 403)
-    self.assertEqual(self.call(views.investigasi, kabid), 403)
+    self.assertEqual(post(views.investigasi), 403)
+    # tanda "dilihat Kabid" hanya oleh kabid; tanpa no_transaksi -> 400 (sebelum query DB)
+    self.assertEqual(post(views.investigasiDilihat, mutu), 403)
+    self.assertEqual(post(views.investigasiDilihat), 400)
     self.assertEqual(self.call(views.verifikasiKronologi, kabid), 403)
 
     # dokter: hanya buat kronologi, tidak boleh grading/investigasi
