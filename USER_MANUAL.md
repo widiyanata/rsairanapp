@@ -310,6 +310,24 @@ Komite Mutu Rumah Sakit bertanggung jawab melakukan investigasi menyeluruh terha
 1. Klik tombol **Simpan Laporan Investigasi**.
 2. Jika diperlukan pengesahan akhir, klik tombol **Verifikasi Kronologi Ini** agar status pelaporan pada rumah sakit menjadi tuntas (verified).
 
+### Langkah 6: Memantau Status "Dilihat Kabid"
+Setelah investigasi disimpan, Kepala Bidang (Kabid) akan meninjau hasilnya. Komite Mutu dapat memantau statusnya:
+* Pada daftar laporan, di bawah lencana **Selesai** muncul keterangan **Kabid** (berikon mata) jika Kabid sudah menandai, atau **Belum Kabid** jika belum.
+* Saat laporan dibuka, di atas formulir tampil keterangan **Dilihat Kabid: [nama] pada [tanggal & jam]**.
+* Tombol **Cetak Laporan** pada daftar menyertakan kolom **Dilihat Kabid**.
+
+### Peran Kepala Bidang (Kabid): Mengetahui Hasil Investigasi
+Kabid hanya dapat **melihat dan mencetak** laporan investigasi; formulir terkunci dan tidak ada tombol simpan. Kabid menandai bahwa ia sudah mengetahui hasil investigasi dengan tombol **Mengetahui**.
+
+1. Login dengan memilih **Akses Sebagai: Kepala Bidang (Kabid)**, lalu masukkan username dan password akun Kabid.
+2. Buka hasil investigasi melalui salah satu cara berikut:
+   * **Menu Investigasi**: klik laporan yang berstatus **Selesai** untuk membuka formulir lengkapnya.
+   * **Menu Grading**: buka laporan insiden. Jika investigasi sudah ada, muncul kotak **Hasil Investigasi Komite Mutu** berisi tabel rekomendasi. Klik **Buka lengkap** untuk menuju formulir investigasi.
+3. Setelah membaca, klik tombol **Mengetahui**, lalu konfirmasi **Ya, Mengetahui**.
+4. Nama Anda beserta tanggal & jam tercatat dan langsung terlihat oleh Komite Mutu.
+
+> **Catatan**: Tanda *Mengetahui* hanya dapat diberikan satu kali per laporan dan tidak dapat dibatalkan. Tombol hanya muncul untuk laporan yang investigasinya sudah disimpan oleh Komite Mutu.
+
 ---
 
 ## 8. PENGATURAN PROFIL & NOTIFIKASI WHATSAPP
@@ -370,6 +388,10 @@ Aplikasi menyediakan format cetak standar rumah sakit lengkap dengan Kop Surat r
 ### Q5: Kasie tidak menemukan laporan ruangan pada daftar gradingnya?
 * **Penyebab**: Kepala Ruangan (Karu) saat mengisi grading belum memilih nama Kasie tujuan pada dropdown di tab TTD & Verifikasi.
 * **Solusi**: Minta Karu membuka kembali laporan tersebut di menu Grading, pilih nama Kasie bersangkutan pada tab TTD & Verifikasi, lalu klik Simpan.
+
+### Q6: Kabid tidak melihat menu Investigasi atau tombol Mengetahui?
+* **Penyebab**: Hak akses menu Investigasi belum diberikan untuk peran Kabid, atau investigasi laporan tersebut belum disimpan oleh Komite Mutu.
+* **Solusi**: Minta Administrator memberikan akses fitur **Investigasi** untuk peran Kabid. Jika menu sudah ada tetapi tombol tidak muncul, pastikan laporan berstatus **Selesai**. Jika sudah tertulis *Dilihat Kabid*, laporan tersebut sudah pernah ditandai.
 
 ---
 *Dokumen ini diterbitkan oleh Komite Mutu & Keselamatan Pasien bekerjasama dengan Tim IT RS Airan Raya Lampung Selatan.*
